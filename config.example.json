@@ -1,0 +1,10 @@
+{
+  "api_key": "YOUR_LLM_API_KEY_HERE",
+  "base_url": "https://api.deepseek.com",
+  "model": "deepseek-chat",
+  "port": 8000,
+  "admin_key": "CHANGE_TO_STRONG_ADMIN_KEY",
+  "public_mode": true,
+  "buy_url": "",
+  "contact_wechat": ""
+}
