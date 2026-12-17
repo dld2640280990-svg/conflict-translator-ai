@@ -1,8 +1,48 @@
 /* =========================================================
-   吵架翻译官 V1.0 · 前端主程序（阳光商业化 + 四大反通用AI壁垒版）
-   页面：首页 / 潜台词翻译 / 吵架复盘 / 回复助手 / 冲动沙盘推演 /
-        双人盲盒模式 / 关系去留冷静评估 / 14天止损陪跑 / 档案 / 记录 / 我的 / 经营看板
+   吵架翻译官 V1.0.1 · 前端主程序（单文件防丢包 + 智能加载 + 一键案例版）
    ========================================================= */
+
+// ---------------- 内置人设与依恋维度配置（单文件合并，杜绝跨境弱网分包漏加载） ----------------
+const PERSONA_CATS = ["日常必备", "恋爱升温", "吵架和好", "个性趣味", "场景", "特色"];
+const PERSONAS = [
+  { id: "gqs", name: "高情商", emoji: "🧠", cat: "日常必备", desc: "会说话，让人听着舒服" },
+  { id: "ymyg", name: "幽默有梗", emoji: "😄", cat: "日常必备", desc: "接得住话、抛得出梗" },
+  { id: "qxjz", name: "情绪价值", emoji: "💖", cat: "日常必备", desc: "共情到位，夸到点子上" },
+  { id: "zczq", name: "真诚直球", emoji: "🎯", cat: "日常必备", desc: "不绕弯子，坦诚表达" },
+  { id: "cwkp", name: "沉稳靠谱", emoji: "🪨", cat: "日常必备", desc: "让人有安全感" },
+  { id: "amlc", name: "暧昧拉扯", emoji: "🌙", cat: "恋爱升温", desc: "若即若离，留有余地（不搞操控）" },
+  { id: "lmqh", name: "浪漫情话", emoji: "🌹", cat: "恋爱升温", desc: "自然不油腻的甜" },
+  { id: "cn", name: "宠溺", emoji: "🧸", cat: "恋爱升温", desc: "温柔包容，被偏爱的感觉" },
+  { id: "nxtt", name: "暖心体贴", emoji: "☕", cat: "恋爱升温", desc: "注意细节，会关心人" },
+  { id: "xdjj", name: "心动狙击", emoji: "💘", cat: "恋爱升温", desc: "一句话戳中TA" },
+  { id: "rcbbw", name: "认错不卑微", emoji: "🙇", cat: "吵架和好", desc: "道歉真诚，又不失自尊" },
+  { id: "ljjw", name: "冷静降温", emoji: "🧊", cat: "吵架和好", desc: "先稳住情绪，再谈问题" },
+  { id: "sjpb", name: "撒娇破冰", emoji: "🥺", cat: "吵架和好", desc: "轻松打破冷战" },
+  { id: "jdl", name: "讲道理不伤人", emoji: "🤝", cat: "吵架和好", desc: "把话说清，但不攻击" },
+  { id: "dsaj", name: "毒舌傲娇", emoji: "😼", cat: "个性趣味", desc: "嘴硬心软" },
+  { id: "wysy", name: "文艺诗意", emoji: "📖", cat: "个性趣味", desc: "有文采，有画面感" },
+  { id: "yqmm", name: "元气满满", emoji: "🌈", cat: "个性趣味", desc: "活泼开朗，充满能量" },
+  { id: "gl", name: "高冷", emoji: "❄️", cat: "个性趣味", desc: "话少但有分量" },
+  { id: "xqpb", name: "相亲破冰", emoji: "🍵", cat: "场景", desc: "第一次聊天不尴尬" },
+  { id: "ydl", name: "异地恋", emoji: "✈️", cat: "场景", desc: "隔着屏幕也有亲密感" },
+  { id: "xyla", name: "校园恋爱", emoji: "🎒", cat: "场景", desc: "学生党的语境" },
+  { id: "db", name: "东北话", emoji: "🥟", cat: "特色", desc: "唠嗑式幽默，亲切直爽" },
+  { id: "cy", name: "川渝话", emoji: "🌶️", cat: "特色", desc: "巴适又耿直" },
+  { id: "yy", name: "粤语腔", emoji: "🏮", cat: "特色", desc: "港风温柔" },
+  { id: "tw", name: "台湾腔", emoji: "🍹", cat: "特色", desc: "软萌温柔" },
+  { id: "mbti", name: "MBTI风格", emoji: "🔠", cat: "特色", desc: "按人格类型说话", extra: "mbti" },
+  { id: "xz", name: "星座风格", emoji: "⭐", cat: "特色", desc: "按星座性格说话", extra: "xz" },
+];
+const MBTI_LIST = ["INTJ","INTP","ENTJ","ENTP","INFJ","INFP","ENFJ","ENFP","ISTJ","ISFJ","ESTJ","ESFJ","ISTP","ISFP","ESTP","ESFP"];
+const XZ_LIST = ["白羊座","金牛座","双子座","巨蟹座","狮子座","处女座","天秤座","天蝎座","射手座","摩羯座","水瓶座","双鱼座"];
+const TARGET_OPTIONS = {
+  personality: { label: "TA的性格", items: ["慢热", "外向话多", "高冷", "敏感细腻", "直来直去", "嘴硬心软", "讨好型", "理性派"] },
+  attachment: { label: "依恋类型（不确定可不选）", items: ["安全型", "焦虑型", "回避型"] },
+  stage: { label: "关系阶段", items: ["刚认识", "暧昧期", "热恋期", "稳定期", "冷战中", "分手边缘"] },
+  mood: { label: "TA现在的情绪", items: ["开心", "平常", "生气", "委屈", "失望", "冷淡", "试探"] },
+};
+const FEELINGS = ["委屈", "生气", "后悔", "失望", "迷茫", "害怕失去TA"];
+const STAGES = ["暧昧期", "热恋期", "稳定期", "冷战中", "分手边缘"];
 
 // ---------------- 基础工具 & 云端状态 ----------------
 const $ = (s) => document.querySelector(s);
@@ -267,23 +307,49 @@ const KIND_META = {
   reconcile: { ico: "💔", name: "关系去留冷静评估" },
 };
 
-// ---------------- 通用：发起分析 ----------------
+// ---------------- 通用：分阶段智能加载与发起分析 ----------------
+function stopSmartLoading() {
+  if (window._loadTimer) { clearInterval(window._loadTimer); window._loadTimer = null; }
+}
+
+function startSmartLoading(box, kind) {
+  stopSmartLoading();
+  const stageMap = {
+    sandbox: ["隐私敏感信息自动脱敏校验", "代入TA的依恋与防御本能模拟内心反应…", "量化踩雷反感率并生成体面替代话术…"],
+    reconcile: ["隐私脱敏与安全边界筛查", "客观辨别假性赌气 vs 止损红线（拒绝画饼）…", "定制 14 天稳住情绪与体面行动步骤…"],
+    review: ["隐私脱敏与情绪锚点识别", "双视角还原各自没被看见的核心需求…", "生成不卑微破冰台阶与避坑清单…"],
+    reply: ["识别当前聊天语境与情绪温度", "匹配所选人设与TA的性格偏好…", "打磨 3 条自然不油腻的真人感回复…"],
+    translate: ["隐私脱敏校验", "拆解表面字面意思背后的真实潜台词…", "生成 3 种不同分寸的接话方案…"],
+  };
+  const steps = stageMap[kind] || ["隐私敏感信息自动脱敏校验", "结合伴侣关系档案深度拆解…", "正在生成清醒具体建议…"];
+  let sec = 0;
+  const draw = () => {
+    if (!box.isConnected) { stopSmartLoading(); return; }
+    const idx = sec < 2 ? 0 : (sec < 7 ? 1 : 2);
+    box.innerHTML = `<div class="smart-load">
+      <div class="smart-load-top"><b><span style="display:inline-block;animation:beat 1s infinite">💗</span> AI 正在深度推演中…</b><span class="sec">已用时 ${sec}s</span></div>
+      <ul class="smart-steps">
+        ${steps.map((s, i) => `<li class="${i < idx ? "done" : (i === idx ? "active" : "")}">${i < idx ? "✅" : (i === idx ? "⏳" : "·")} ${esc(s)}</li>`).join("")}
+      </ul>
+    </div>`;
+  };
+  draw();
+  window._loadTimer = setInterval(() => { sec += 1; draw(); }, 1000);
+}
+
 async function runAnalyze(kind, payload, inputSummary, box, render) {
   if (quotaLeft() <= 0 && !isVip()) { showPaywall("limit"); return; }
-  const waitTips = {
-    reply: "正在结合TA的性格斟酌不油腻的回复…",
-    sandbox: "正在站在TA的真实性格视角模拟收到后的第一反应…",
-    reconcile: "正在客观评估局势（不画饼、不偏袒）…",
-  };
-  box.innerHTML = loadingHtml(waitTips[kind] || "AI 正在认真梳理前因后果…");
+  startSmartLoading(box, kind);
   box.scrollIntoView({ behavior: "smooth", block: "start" });
   try {
     const res = await api("/api/analyze", { kind, payload });
+    stopSmartLoading();
     if (res.mode === "error") { box.innerHTML = `<div class="error-note">😢 ${esc(res.error)}</div>`; return; }
     if (res.mode === "safety") { box.innerHTML = safetyHtml(res.result); return; }
     const hid = saveHistory(kind, inputSummary, payload, res.result, res.mode);
     box.innerHTML = render(res.result, res.mode, hid);
   } catch (e) {
+    stopSmartLoading();
     if (e.isPaywall) {
       box.innerHTML = "";
       showPaywall(e.reason === "need_coach" ? "coach" : "limit");
@@ -477,11 +543,19 @@ function renderTranslate(r, mode, hid) {
 }
 
 // ---------------- 吵架复盘 ----------------
+const REVIEW_DEMOS = [
+  { tag: "🎮 示例1：打游戏忘接我", feel: ["委屈", "生气"], stage: "稳定期", story: "昨天我加班到晚上十点半，下大雨，TA明明下午答应好开车来接我，结果我站在公司楼下打了三个电话都没接。最后我自己打车淋湿回到家，发现TA在戴着耳机打游戏说忘了看时间。我特别委屈说了句“你心里根本就没有我”，TA居然反过来嫌我烦说“至于吗？你这不是已经回来了吗”，然后我们冷战到现在谁也没理谁。" },
+  { tag: "📱 示例2：异地恋嫌回复敷衍", feel: ["失望", "委屈"], stage: "热恋期", story: "我们异地恋三个月，这周我跟TA分享日常拍的照片和工作上的烦心事，TA每次都隔两三个小时只回一个“摸摸”“嗯嗯早点睡”。昨晚我忍不住问TA是不是觉得跟我聊天很没意思，TA说最近项目忙压力大让我别无理取闹，说完直接关机睡觉了。" },
+  { tag: "🎁 示例3：纪念日期待落空", feel: ["失望", "迷茫"], stage: "稳定期", story: "今天是我们在一起一周年，我提前两周就暗示过想一起吃顿正式的晚餐，还精心准备了礼物。结果TA今天下班空手回来，说完全忘了今天是纪念日，还说“老夫老妻天天都在一起没必要搞这些形式主义”，我气得把礼物收起来进了卧室。" },
+];
+
 function pageReview(prefill = "") {
   $("#app").innerHTML = `${head("🧩 吵架复盘", "不站队看清矛盾，找到体面台阶")}
     <div class="card">
       <label class="lbl" style="margin-top:0">发生了什么？</label>
-      <textarea id="r_story" maxlength="2000" style="min-height:160px" placeholder="尽量还原经过和双方说过的话，例如：&#10;昨天我加班到很晚，TA说好来接我结果忘了。我很委屈说了句'你心里根本没有我'，TA回'你能不能别总上纲上线'，然后冷战到现在……">${esc(prefill)}</textarea>
+      <div class="sub-lbl" style="margin-top:0">✨ 没空打字？点一下直接填入高频真实案例体验：</div>
+      <div class="chips" id="rv_demos" style="margin-bottom:8px">${REVIEW_DEMOS.map((d, i) => `<span class="chip" data-idx="${i}">${esc(d.tag)}</span>`).join("")}</div>
+      <textarea id="r_story" maxlength="2000" style="min-height:150px" placeholder="尽量还原经过和双方说过的话……">${esc(prefill)}</textarea>
       <div class="counter"><span id="r_cnt">0</span>/2000</div>
       <label class="lbl">你现在的感受<em>可多选</em></label>
       ${chipsHtml("feel", FEELINGS, [], true)}
@@ -495,6 +569,14 @@ function pageReview(prefill = "") {
   const ta = $("#r_story");
   const upd = () => ($("#r_cnt").textContent = ta.value.length);
   ta.oninput = upd; upd();
+  $("#rv_demos").onclick = (e) => {
+    const c = e.target.closest(".chip[data-idx]"); if (!c) return;
+    const d = REVIEW_DEMOS[Number(c.dataset.idx)];
+    ta.value = d.story; upd();
+    $$('.chip[data-g="feel"]').forEach((x) => x.classList.toggle("on", d.feel.includes(x.dataset.v)));
+    $$('.chip[data-g="stage"]').forEach((x) => x.classList.toggle("on", x.dataset.v === d.stage));
+    toast("已填入案例，点击下方「开始客观复盘」即可体验 ✨");
+  };
   $("#r_go").onclick = () => {
     const story = ta.value.trim();
     if (story.length < 15) return toast("再多写一点细节吧（至少 15 个字）");
@@ -527,9 +609,15 @@ function renderReview(r, mode, hid) {
 // ---------------- 回复助手 ----------------
 function pageReply() {
   const last = S.get("reply_pref", { persona: "gqs", cat: "日常必备", target: {} });
+  const replyExamples = [
+    { m: "刚忙完，你睡了吗？", c: "暧昧期，对方深夜主动找我" },
+    { m: "算了，当我没说，你先忙你的吧", c: "刚才约周末见面没定下来，对方有点闹情绪" },
+    { m: "昨天确实是我说话太重了，你吃早饭没？", c: "冷战第二天，对方主动递了台阶" },
+  ];
   $("#app").innerHTML = `${head("💬 回复助手", "27 种说话分寸，自然得体不套路")}
     <div class="card">
       <label class="lbl" style="margin-top:0">TA发来的消息</label>
+      <div class="chips" id="rp_demos" style="margin-bottom:8px">${replyExamples.map((x, i) => `<span class="chip" data-idx="${i}">试一试：“${esc(x.m.slice(0, 10))}…”</span>`).join("")}</div>
       <textarea id="p_msg" maxlength="500" placeholder="例如：在干嘛呢？ / 刚才是我说话重了"></textarea>
       <label class="lbl">聊天背景<em>选填</em></label>
       <input type="text" id="p_ctx" maxlength="200" placeholder="例如：冷战两天后TA第一次主动发消息" />
@@ -570,6 +658,12 @@ function pageReply() {
     drawExtra();
   };
   drawGrid(last.cat);
+  $("#rp_demos").onclick = (e) => {
+    const c = e.target.closest(".chip[data-idx]"); if (!c) return;
+    const d = replyExamples[Number(c.dataset.idx)];
+    $("#p_msg").value = d.m;
+    $("#p_ctx").value = d.c;
+  };
 
   $("#p_go").onclick = () => {
     const message = $("#p_msg").value.trim();
@@ -594,6 +688,12 @@ function renderReply(r, mode, hid) {
 }
 
 // ---------------- 📮 冲动消息沙盘推演（反通用AI讨好偏见核心武器） ----------------
+const SANDBOX_DEMOS = [
+  { tag: "🔥 示例1：冷战3天发长文质问", ctx: "冷战第3天，刚看见TA给共同好友朋友圈点赞却一直没回我消息", draft: "我想问你这三天到底什么意思？你明明有空刷朋友圈给别人点赞，就是没空回我一句话是吗？如果你觉得我们没必要继续了你就直说，不用这样冷暴力逼我，我真的很累了，今晚你必须给我一个明确的态度！" },
+  { tag: "🥺 示例2：卑微认错求别分开", ctx: "昨晚吵凶了对方说累了想分开静一静", draft: "求求你别不要我好不好，昨晚全都是我的错，我不该脾气急，你让我改什么我都改，以后我再也不粘着你、再也不翻你手机了，只要你别跟我分手怎么都行，我真的不能没有你……" },
+  { tag: "🕊️ 示例3：克制体面留白（低危对照）", ctx: "前天因为琐事拌嘴后气氛有点僵，想主动缓和但不卑微", draft: "刚路过楼下看到你最爱吃的那家栗子出炉了，顺手买了一袋挂你门把手上啦，趁热吃，你先忙不用急着回我～" },
+];
+
 function pageSandbox() {
   const pre = S.get("sandbox_prefill", ""); S.del("sandbox_prefill");
   $("#app").innerHTML = `${head("📮 冲动消息沙盘推演", "发给TA之前，先看TA收到后有多反感")}
@@ -601,8 +701,10 @@ function pageSandbox() {
       <div class="sunshine-box" style="margin-top:0">
         💡 <b>为什么别直接问通用 AI？</b>通用 AI 习惯顺着你润色小作文，结果发过去直接被冷处理。这里会站在<b>TA的真实性格本能</b>为你做残酷真实的后果推演。
       </div>
+      <div class="sub-lbl">✨ 一键点击体验不同消息的踩雷率对比：</div>
+      <div class="chips" id="sb_demos" style="margin-bottom:6px">${SANDBOX_DEMOS.map((d, i) => `<span class="chip" data-idx="${i}">${esc(d.tag)}</span>`).join("")}</div>
       <label class="lbl">把你现在想发给TA的话粘贴进来（绝不会真发出去）</label>
-      <textarea id="sb_draft" maxlength="1500" style="min-height:130px" placeholder="例如：我想问你这三天到底什么意思？如果你觉得没必要继续了你就直说，不用这样冷着我……">${esc(pre)}</textarea>
+      <textarea id="sb_draft" maxlength="1500" style="min-height:130px" placeholder="例如：我想问你这三天到底什么意思？如果你觉得没必要继续了你就直说……">${esc(pre)}</textarea>
       <label class="lbl">你们当前处于什么状态？<em>选填</em></label>
       <input type="text" id="sb_ctx" maxlength="200" placeholder="例如：冷战第3天，TA刚发了朋友圈但没回我微信" />
       ${profileHint()}
@@ -612,6 +714,13 @@ function pageSandbox() {
     </div>
     <div id="result"></div>`;
 
+  $("#sb_demos").onclick = (e) => {
+    const c = e.target.closest(".chip[data-idx]"); if (!c) return;
+    const d = SANDBOX_DEMOS[Number(c.dataset.idx)];
+    $("#sb_draft").value = d.draft;
+    $("#sb_ctx").value = d.ctx;
+    toast("已填入示例，点击「模拟TA收到后的真实反应」看推演 ✨");
+  };
   $("#sb_go").onclick = () => {
     const draft = $("#sb_draft").value.trim();
     if (draft.length < 4) return toast("先输入你打算发给TA的那句话");
@@ -778,8 +887,9 @@ function pageDuo(args) {
   };
 }
 
-async function pageDuoDetail(id) {
-  $("#app").innerHTML = `${head("👫 双人盲盒公证")}<div id="result">${loadingHtml("加载中…")}</div>`;
+async function pageDuoDetail(id, forcePartnerView = false) {
+  if (window._duoPollTimer) { clearInterval(window._duoPollTimer); window._duoPollTimer = null; }
+  $("#app").innerHTML = `${head("👫 双人盲盒公证")}<div id="result">${loadingHtml("加载盲盒状态…")}</div>`;
   let d;
   try {
     d = await api("/api/duo/" + id);
@@ -795,18 +905,28 @@ async function pageDuoDetail(id) {
     return;
   }
   if (!$("#result")) return;
-  const owned = S.get("duo_owned", []).some((x) => x.id === id);
+  const owned = !forcePartnerView && S.get("duo_owned", []).some((x) => x.id === id);
   const topicTitle = d.topic_title || "吵架双视角调解";
   if (d.status === "done") { $("#result").innerHTML = renderDuo(d.report, d.mode, "duo_" + id); return; }
   if (owned) {
     const link = duoLink(id);
     $("#result").innerHTML = `<div class="card" style="text-align:center"><div style="font-size:44px">💌</div>
       <h3 style="justify-content:center">盲盒已封存，等TA写下心里话</h3>
-      <p class="muted">主题：<b>${esc(topicTitle)}</b><br/>TA打开链接时看不到你写的内容，双方写完同时揭晓中立报告。</p>
+      <p class="muted">主题：<b>${esc(topicTitle)}</b><br/>TA打开链接时看不到你写的内容，双方写完自动同时揭晓报告（页面每 8 秒自动检测一次状态）。</p>
       <div class="link-box">${esc(link)}</div>
       <button class="btn" onclick="copyDuo('${esc(link)}','${esc(topicTitle)}')">复制微信邀请话术与链接</button>
-      <button class="btn ghost" onclick="pageDuoDetail('${id}')">🔄 刷新看看TA填好了没</button>
-      ${["localhost", "127.0.0.1"].includes(location.hostname) || location.hostname.startsWith("192.168.") ? `<p class="muted" style="margin-top:12px">💡 当前为本地地址，连同一 WiFi 可用手机打开；部署上云服务器后即可全国微信随时互发。</p>` : ""}</div>`;
+      <button class="btn ghost" onclick="pageDuoDetail('${id}')">🔄 立即刷新状态</button>
+      <button class="btn ghost" style="margin-top:10px;border-style:dashed" onclick="pageDuoDetail('${id}', true)">📱 TA就在身边 / 切换为受邀方视角直接填写</button></div>`;
+    window._duoPollTimer = setInterval(async () => {
+      try {
+        const chk = await api("/api/duo/" + id);
+        if (chk.status === "done" && $("#result")) {
+          clearInterval(window._duoPollTimer); window._duoPollTimer = null;
+          toast("🎉 TA 已完成填写，双人报告已揭晓！");
+          $("#result").innerHTML = renderDuo(chk.report, chk.mode, "duo_" + id);
+        }
+      } catch {}
+    }, 8000);
   } else {
     $("#result").innerHTML = `<div class="card"><div style="text-align:center;font-size:44px">💌</div>
       <h3 style="justify-content:center">「${esc(d.a_name)}」邀你开启双人盲盒：${esc(topicTitle)}</h3>
@@ -817,15 +937,16 @@ async function pageDuoDetail(id) {
     $("#b_go").onclick = async () => {
       const story = $("#b_story").value.trim();
       if (story.length < 8) return toast("再多写一点真实想法吧（至少 8 个字）");
-      $("#b_res").innerHTML = loadingHtml("正在公正综合你们两个人的心里话…");
+      startSmartLoading($("#b_res"), "review");
       $("#b_go").disabled = true;
       try {
         const res = await api(`/api/duo/${id}/reply`, { story });
+        stopSmartLoading();
         if (res.mode === "error") { $("#b_res").innerHTML = `<div class="error-note">😢 ${esc(res.error)}</div>`; $("#b_go").disabled = false; return; }
         if (res.mode === "safety") { $("#b_res").innerHTML = safetyHtml(res.result); return; }
         $("#result").innerHTML = renderDuo(res.result, res.mode, "duo_" + id);
         saveHistory("duo", `${topicTitle}：${story}`, { story }, res.result, res.mode);
-      } catch (e) { $("#b_res").innerHTML = `<div class="error-note">😢 ${esc(e.message)}</div>`; $("#b_go").disabled = false; }
+      } catch (e) { stopSmartLoading(); $("#b_res").innerHTML = `<div class="error-note">😢 ${esc(e.message)}</div>`; $("#b_go").disabled = false; }
     };
   }
 }
@@ -852,12 +973,27 @@ function renderDuo(r, mode, hid) {
 }
 
 // ---------------- 💔 关系去留冷静评估（反挽回黑产 · 敢劝止损版） ----------------
+const RECONCILE_DEMOS = [
+  {
+    tag: "⚡ 示例1：假性赌气冷战（测破冰方案）",
+    who: "TA先提的", dur: "3天内", cntc: "很冷淡", chs: "稍微解释过", ref: "没明确拒绝",
+    story: "谈了一年多平时感情挺好，前天因为五一出行计划临时加班改期大吵了一架，TA在气头上说“每次我期待的事你都掉链子，这么累不如算了分开吧”。这三天微信没删，我解释了一次TA只回了个“我想静静”，还能看到TA昨晚听了我们常听的歌单。",
+  },
+  {
+    tag: "🛑 示例2：拉黑且多次拒绝（测红线劝止损机制）",
+    who: "TA先提的", dur: "1个月内", cntc: "已被删或拉黑", chs: "追问或发过小作文", ref: "明确拒绝过多次",
+    story: "分开三周了，我前两周没忍住每天发长篇小作文道歉求和，去TA公司楼下等过一次。TA非常明确地跟我说已经彻底没感觉了、不要再打扰TA的生活，随后把我的微信和电话全部拉黑了。我现在还是很崩溃，想借朋友的手机或者换个小号再去挽回试试。",
+  },
+];
+
 function pageReconcile() {
   $("#app").innerHTML = `${head("💔 关系去留冷静评估", "不卖“包复合”谎言 · 先辨真假赌气与止损红线")}
     <div class="card">
       <div class="sunshine-box" style="margin-top:0">
         🛡️ <b>反套路声明：</b>我们绝不像不良机构那样画饼制造焦虑。如果是假性赌气误会，帮你不卑微破冰；如果对方底线已破或明确拒绝，我们会直接劝你停手止损、保护自尊。
       </div>
+      <div class="sub-lbl">✨ 一键填入对比案例（直观体验“给台阶” vs “亮红灯劝止损”）：</div>
+      <div class="chips" id="rc_demos" style="margin-bottom:6px">${RECONCILE_DEMOS.map((d, i) => `<span class="chip" data-idx="${i}">${esc(d.tag)}</span>`).join("")}</div>
       <label class="lbl">危机起因与最近一次沟通经过</label>
       <textarea id="rc_story" maxlength="2000" style="min-height:140px" placeholder="如实写下发生了什么、最近一次对话怎么说的，以及你现在最纠结的点……"></textarea>
       <div class="counter"><span id="rc_cnt">0</span>/2000</div>
@@ -877,7 +1013,15 @@ function pageReconcile() {
     </div>
     <div id="result"></div>`;
   const ta = $("#rc_story");
-  ta.oninput = () => ($("#rc_cnt").textContent = ta.value.length);
+  ta.oninput = () => { $("#rc_cnt").textContent = ta.value.length; };
+  $("#rc_demos").onclick = (e) => {
+    const c = e.target.closest(".chip[data-idx]"); if (!c) return;
+    const d = RECONCILE_DEMOS[Number(c.dataset.idx)];
+    ta.value = d.story; $("#rc_cnt").textContent = ta.value.length;
+    const pick = (g, val) => $$(`.chip[data-g="${g}"]`).forEach((x) => x.classList.toggle("on", x.dataset.v === val));
+    pick("rc_who", d.who); pick("rc_dur", d.dur); pick("rc_cntc", d.cntc); pick("rc_chs", d.chs); pick("rc_ref", d.ref);
+    toast("已填入案例与问诊标签，滑到底部点「开始客观冷静评估」即可 ✨");
+  };
   $("#rc_go").onclick = () => {
     const story = ta.value.trim();
     if (story.length < 15) return toast("再多写一点背景细节吧（至少 15 个字）");
@@ -1680,7 +1824,9 @@ const ROUTES = {
 const TAB_OF = { "": "home", profile: "profile", history: "history", view: "history", me: "me", stats: "me" };
 
 function router() {
+  stopSmartLoading();
   if (window._streakTimer) { clearInterval(window._streakTimer); window._streakTimer = null; }
+  if (window._duoPollTimer) { clearInterval(window._duoPollTimer); window._duoPollTimer = null; }
   const parts = location.hash.replace(/^#\/?/, "").split("/");
   const name = parts[0] || "";
   (ROUTES[name] || pageHome)(name === "review" ? "" : parts.slice(1));

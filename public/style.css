@@ -229,3 +229,13 @@ input[type=password]:focus { border-color: var(--pri); }
 .topic-card { border: 1.5px solid var(--line); border-radius: 14px; padding: 10px; background: #fff; cursor: pointer; font-size: 12.5px; line-height: 1.45; }
 .topic-card b { display: block; font-size: 13.5px; margin-bottom: 3px; }
 .topic-card.on { border-color: var(--pri); background: var(--pri-soft); }
+
+
+/* ---------- V1.0.1 分阶段智能加载进度 ---------- */
+.smart-load { background: #fff; border-radius: var(--radius); padding: 20px 18px; margin-top: 14px; box-shadow: var(--shadow); text-align: left; }
+.smart-load-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.smart-load-top b { font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.smart-load-top .sec { font-size: 12px; color: var(--pri); background: var(--pri-soft); padding: 2px 9px; border-radius: 99px; font-variant-numeric: tabular-nums; }
+.smart-steps { list-style: none; padding: 0; margin: 0; font-size: 13.5px; line-height: 1.9; color: var(--sub); }
+.smart-steps li.active { color: var(--pri); font-weight: 600; }
+.smart-steps li.done { color: var(--ok); }
